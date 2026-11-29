@@ -4,11 +4,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
 <title>Resultados Electorales 2026 | Zona Plus</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
 :root{
+color-scheme:light;
 --navy:#071D65;
 --blue:#123FCB;
 --purple:#7026D9;
@@ -20,7 +23,13 @@
 --border:#e2e7f0
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+html,body{
+margin:0;
+background:#f4f5fa !important;
+color:#17213b !important;
+font-family:Arial,sans-serif;
+}
+body{min-height:100vh}
 
 /* ENCABEZADO ZONA PLUS */
 header{
@@ -45,7 +54,7 @@ h1{font-size:25px;margin:0 0 7px;color:var(--navy)}
 .status{font-size:12px;color:var(--muted);white-space:pre-wrap}
 
 /* RESUMEN GENERAL */
-.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:15px 0}
 .summary-card{
 background:#fff;
 border:1px solid #dce3f1;
@@ -172,7 +181,7 @@ button{cursor:pointer}
 .btn.secondary{background:#e9edf7;color:var(--navy)}
 .btn.danger{background:#a52a3a}
 .btn:disabled{opacity:.55;cursor:not-allowed}
-input,select,textarea{width:100%;padding:11px;border:1px solid #cfd6e5;border-radius:8px;margin:6px 0 13px;font:inherit;background:white}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cfd6e5;border-radius:8px;margin:6px 0 13px;font:inherit;background:white;color:#17213b}
 label{font-size:13px;font-weight:bold;color:var(--navy)}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .admin-box{display:none}
@@ -196,9 +205,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 .percent{font-size:17px}
 .result-numbers{min-width:72px;padding:7px 5px}
 .candidate-card{padding:12px}
-.summary-grid{grid-template-columns:repeat(3,1fr)}
-.summary-card{padding:9px}
+.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.summary-card{padding:10px}
 .summary-card strong{font-size:19px}
+.summary-card span{font-size:11px}
 .candidate-input{grid-template-columns:1fr 100px}
 .candidate-parish-list{grid-template-columns:1fr}
 }
@@ -238,6 +248,7 @@ Consulta ciudadana del conteo paralelo de Zona Plus. Los votos se contabilizan a
 </div>
 
 <div class="summary-grid" id="publicSummary">
+<div class="summary-card"><strong>11.252</strong><span>Electores habilitados</span></div>
 <div class="summary-card"><strong>0</strong><span>Votos contabilizados</span></div>
 <div class="summary-card"><strong>0</strong><span>Actas verificadas</span></div>
 <div class="summary-card"><strong>0</strong><span>Candidatos</span></div>
@@ -332,6 +343,12 @@ const SUPABASE_KEY = "sb_publishable_zKQqRsuGOyUNsy7meA39rA_OtNq-qnJ";
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+/* ELECTORES HABILITADOS SEGÚN EL DISTRIBUTIVO DEL CNE */
+const ELECTORES_HABILITADOS = {
+Portovelo:11252,
+Zaruma:22248
+};
+
 let currentCanton = "Portovelo";
 let elections = [];
 let parishes = [];
@@ -368,9 +385,32 @@ $("recoveryArea").classList.remove("hidden");
 message("recoveryMessage","Enlace reconocido. Puedes establecer tu nueva contraseña.");
 }
 
+/* TARJETAS DE RESUMEN PÚBLICO */
+function renderPublicSummary(electors,votes,acts,candidateCount){
+$("publicSummary").innerHTML=`
+<div class="summary-card">
+<strong>${electors.toLocaleString("es-EC")}</strong>
+<span>Electores habilitados</span>
+</div>
+<div class="summary-card">
+<strong>${votes.toLocaleString("es-EC")}</strong>
+<span>Votos contabilizados</span>
+</div>
+<div class="summary-card">
+<strong>${acts.toLocaleString("es-EC")}</strong>
+<span>Actas verificadas</span>
+</div>
+<div class="summary-card">
+<strong>${candidateCount.toLocaleString("es-EC")}</strong>
+<span>Candidatos</span>
+</div>`;
+}
+
 /* RESULTADOS PÚBLICOS */
 async function loadPublic(){
 $("updateStatus").textContent="Actualizando información...";
+
+const electors=ELECTORES_HABILITADOS[currentCanton]||0;
 
 const {data:electionData,error:eError}=await db
 .from("zp_elecciones")
@@ -379,6 +419,7 @@ const {data:electionData,error:eError}=await db
 if(eError){
 message("electionStatus","No se pudieron cargar las elecciones: "+eError.message);
 $("updateStatus").textContent="Error de conexión";
+renderPublicSummary(electors,0,0,0);
 return;
 }
 
@@ -396,11 +437,10 @@ if(!election){
 $("candidateResults").innerHTML='<div class="empty">No se encontró la elección de este cantón.</div>';
 $("parishResults").innerHTML='<div class="empty">No hay parroquias registradas.</div>';
 $("backupResults").innerHTML='<div class="empty">No hay actas registradas.</div>';
-$("publicSummary").innerHTML=`
-<div class="summary-card"><strong>0</strong><span>Votos contabilizados</span></div>
-<div class="summary-card"><strong>0</strong><span>Actas verificadas</span></div>
-<div class="summary-card"><strong>0</strong><span>Candidatos</span></div>`;
-message("electionStatus","No se encontró el registro de esta elección.");
+renderPublicSummary(electors,0,0,0);
+message("electionStatus",
+`${electors.toLocaleString("es-EC")} electores habilitados · 0 actas verificadas · 0 votos contabilizados`
+);
 $("updateStatus").textContent="Información actualizada";
 return;
 }
@@ -481,19 +521,7 @@ candidateParishTotals[v.candidato_id][act.parroquia_id]+=voteCount;
 
 const totalVotes=Object.values(totals).reduce((a,b)=>a+b,0);
 
-$("publicSummary").innerHTML=`
-<div class="summary-card">
-<strong>${totalVotes.toLocaleString("es-EC")}</strong>
-<span>Votos contabilizados</span>
-</div>
-<div class="summary-card">
-<strong>${verified.length.toLocaleString("es-EC")}</strong>
-<span>Actas verificadas</span>
-</div>
-<div class="summary-card">
-<strong>${candidates.length.toLocaleString("es-EC")}</strong>
-<span>Candidatos</span>
-</div>`;
+renderPublicSummary(electors,totalVotes,verified.length,candidates.length);
 
 $("candidateResults").innerHTML=candidates.length
 ?candidates.map(c=>{
@@ -567,12 +595,9 @@ ${a.foto_path?` · <a href="${esc(a.foto_path)}" target="_blank" rel="noopener">
 </div>`).join("")
 :'<div class="empty">Todavía no hay actas verificadas.</div>';
 
-const publication=election.publicada
-?"Elección publicada"
-:"Elección en preparación";
-
+/* ESTADO INFORMATIVO: SIN MENSAJE DE ELECCIÓN EN PREPARACIÓN */
 message("electionStatus",
-`${publication} · ${verified.length} actas verificadas · ${totalVotes.toLocaleString("es-EC")} votos contabilizados`
+`${electors.toLocaleString("es-EC")} electores habilitados · ${verified.length.toLocaleString("es-EC")} actas verificadas · ${totalVotes.toLocaleString("es-EC")} votos contabilizados`
 );
 
 $("updateStatus").textContent="Actualizado: "+new Date().toLocaleTimeString("es-EC");
