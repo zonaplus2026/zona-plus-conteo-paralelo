@@ -176,29 +176,14 @@ box-shadow:0 2px 7px #15254a08
 
 .backup-row{padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
 .backup-row:last-child{border:0}
-button{cursor:pointer}
-.btn{border:0;background:var(--blue);color:white;border-radius:8px;padding:10px 14px;font-weight:bold}
-.btn.secondary{background:#e9edf7;color:var(--navy)}
-.btn.danger{background:#a52a3a}
-.btn:disabled{opacity:.55;cursor:not-allowed}
-input,select,textarea{width:100%;padding:11px;border:1px solid #cfd6e5;border-radius:8px;margin:6px 0 13px;font:inherit;background:white;color:#17213b}
-label{font-size:13px;font-weight:bold;color:var(--navy)}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.admin-box{display:none}
-.admin-actions{display:flex;gap:8px;flex-wrap:wrap}
-.candidate-input{display:grid;grid-template-columns:1fr 120px;gap:10px;align-items:center;padding:5px 0}
-.notice{background:#eef2ff;border-left:4px solid var(--blue);padding:12px;border-radius:7px;font-size:13px;margin:12px 0}
 .empty{text-align:center;color:var(--muted);padding:25px 10px;font-size:14px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
-.hidden{display:none!important}
-.auth-message{margin-top:12px;line-height:1.5}
 .public-note{background:#eef2ff;border-left:4px solid var(--purple);padding:11px;border-radius:7px;font-size:12px;margin:12px 0;color:var(--navy)}
 
 @media(max-width:650px){
 .header-inner{align-items:flex-start;flex-direction:column}
 .header-label{text-align:left}
 .parish-grid{grid-template-columns:1fr 1fr}
-.form-grid{grid-template-columns:1fr}
 .candidate-top{gap:8px}
 .photo-wrap{width:70px;height:96px;flex-basis:70px}
 .candidate-expand{width:27px;min-height:96px;flex-basis:27px;font-size:21px}
@@ -209,7 +194,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 .summary-card{padding:10px}
 .summary-card strong{font-size:19px}
 .summary-card span{font-size:11px}
-.candidate-input{grid-template-columns:1fr 100px}
 .candidate-parish-list{grid-template-columns:1fr}
 }
 </style>
@@ -266,69 +250,6 @@ Consulta ciudadana del conteo paralelo de Zona Plus. Los votos se contabilizan a
 <h2 id="backupTitle">Archivo de respaldo electoral – Portovelo</h2>
 <div id="backupResults"></div>
 </section>
-
-<section class="panel">
-<h2>Acceso administrativo</h2>
-
-<div id="loginArea">
-<p class="status">Ingreso exclusivo para personal autorizado.</p>
-<label>Correo electrónico</label>
-<input id="email" type="email" placeholder="Correo del administrador" autocomplete="username">
-<label>Contraseña</label>
-<input id="password" type="password" placeholder="Contraseña" autocomplete="current-password">
-<button class="btn" id="loginBtn">Ingresar</button>
-<div id="loginMessage" class="status auth-message"></div>
-</div>
-
-<div id="recoveryArea" class="hidden">
-<h2>Crear nueva contraseña</h2>
-<p class="status">Escribe y confirma tu nueva contraseña administrativa.</p>
-<label>Nueva contraseña</label>
-<input id="newPassword" type="password" placeholder="Escribe tu nueva contraseña" autocomplete="new-password">
-<label>Confirmar nueva contraseña</label>
-<input id="confirmPassword" type="password" placeholder="Repite tu nueva contraseña" autocomplete="new-password">
-<button class="btn" id="updatePasswordBtn">Guardar nueva contraseña</button>
-<div id="recoveryMessage" class="status auth-message"></div>
-</div>
-
-<div id="adminArea" class="admin-box">
-<div class="notice">Sesión administrativa activa. Registra las actas y verifica la información antes de publicar resultados.</div>
-
-<div class="admin-actions">
-<button class="btn secondary" id="refreshAdmin">Actualizar información</button>
-<button class="btn danger" id="logoutBtn">Cerrar sesión</button>
-</div>
-
-<h2 style="margin-top:22px">Registrar nueva acta</h2>
-<label>Elección</label>
-<select id="adminElection"></select>
-<label>Parroquia</label>
-<select id="adminParish"></select>
-<label>Código interno del acta</label>
-<input id="actCode" placeholder="Ej. PORT-001">
-<label>Enlace de fotografía del acta (opcional)</label>
-<input id="photoPath" type="url" placeholder="https://...">
-<label>Observación</label>
-<textarea id="observation" rows="2" placeholder="Observaciones del acta"></textarea>
-
-<h2>Votos por candidato</h2>
-<div id="voteInputs"></div>
-<button class="btn" id="saveActBtn">Guardar acta y votos</button>
-<div id="saveMessage" class="status auth-message"></div>
-
-<h2 style="margin-top:25px">Actas registradas</h2>
-<div id="adminActs"></div>
-
-<h2 style="margin-top:25px">Publicación de resultados</h2>
-<label>Elección</label>
-<select id="publishElection"></select>
-<div class="admin-actions">
-<button class="btn" id="publishBtn">Publicar resultados</button>
-<button class="btn secondary" id="unpublishBtn">Retirar publicación</button>
-</div>
-<div id="publishMessage" class="status auth-message"></div>
-</div>
-</section>
 </main>
 
 <footer>
@@ -353,8 +274,6 @@ let currentCanton = "Portovelo";
 let elections = [];
 let parishes = [];
 let candidates = [];
-let currentUser = null;
-let recoveryMode = false;
 
 const $ = id => document.getElementById(id);
 
@@ -364,25 +283,6 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
 
 function message(id,text){
 $(id).textContent=text;
-}
-
-function showLogin(){
-$("loginArea").style.display="block";
-$("adminArea").style.display="none";
-$("recoveryArea").classList.add("hidden");
-}
-
-function showAdmin(){
-$("loginArea").style.display="none";
-$("adminArea").style.display="block";
-$("recoveryArea").classList.add("hidden");
-}
-
-function showRecovery(){
-$("loginArea").style.display="none";
-$("adminArea").style.display="none";
-$("recoveryArea").classList.remove("hidden");
-message("recoveryMessage","Enlace reconocido. Puedes establecer tu nueva contraseña.");
 }
 
 /* TARJETAS DE RESUMEN PÚBLICO */
@@ -577,7 +477,7 @@ id="candidate-breakdown-${esc(c.id)}" hidden>
 }).join("")
 :'<div class="empty">No hay candidatos activos registrados para esta elección.</div>';
 
-/* RESULTADOS GENERALES POR PARROQUIA: NO SE DESPLIEGAN */
+/* RESULTADOS GENERALES POR PARROQUIA */
 $("parishResults").innerHTML=parishes.length
 ?parishes.map(p=>`
 <div class="parish">
@@ -587,6 +487,7 @@ $("parishResults").innerHTML=parishes.length
 </div>`).join("")
 :'<div class="empty">No hay parroquias registradas para esta elección.</div>';
 
+/* ARCHIVO DE RESPALDO: SOLO ACTAS VERIFICADAS */
 $("backupResults").innerHTML=verified.length
 ?verified.map(a=>`
 <div class="backup-row">
@@ -595,7 +496,6 @@ ${a.foto_path?` · <a href="${esc(a.foto_path)}" target="_blank" rel="noopener">
 </div>`).join("")
 :'<div class="empty">Todavía no hay actas verificadas.</div>';
 
-/* ESTADO INFORMATIVO: SIN MENSAJE DE ELECCIÓN EN PREPARACIÓN */
 message("electionStatus",
 `${electors.toLocaleString("es-EC")} electores habilitados · ${verified.length.toLocaleString("es-EC")} actas verificadas · ${totalVotes.toLocaleString("es-EC")} votos contabilizados`
 );
@@ -615,7 +515,7 @@ detail.hidden=!willOpen;
 button.setAttribute("aria-expanded",String(willOpen));
 };
 
-/* BOTONES DE CANTÓN */
+/* CAMBIAR ENTRE CANTONES */
 document.querySelectorAll(".tab").forEach(btn=>{
 btn.addEventListener("click",()=>{
 document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
@@ -625,371 +525,8 @@ loadPublic();
 });
 });
 
-/* SESIÓN */
-async function checkAdmin(){
-if(recoveryMode)return;
-
-const {data,error}=await db.auth.getSession();
-
-if(error){
-showLogin();
-message("loginMessage","Error al comprobar sesión: "+error.message);
-return;
-}
-
-currentUser=data.session?.user||null;
-
-if(currentUser){
-showAdmin();
-await loadAdmin();
-}else{
-showLogin();
-}
-}
-
-/* INICIAR SESIÓN */
-$("loginBtn").addEventListener("click",async()=>{
-const email=$("email").value.trim();
-const password=$("password").value;
-
-if(!email||!password){
-message("loginMessage","Escribe tu correo y contraseña.");
-return;
-}
-
-$("loginBtn").disabled=true;
-message("loginMessage","Ingresando...");
-
-const {data,error}=await db.auth.signInWithPassword({email,password});
-
-$("loginBtn").disabled=false;
-
-if(error){
-message("loginMessage","No se pudo ingresar: "+error.message);
-return;
-}
-
-currentUser=data.user;
-await checkAdmin();
-});
-
-/* RECUPERACIÓN DE CONTRASEÑA */
-$("updatePasswordBtn").addEventListener("click",async()=>{
-const password=$("newPassword").value;
-const confirmation=$("confirmPassword").value;
-
-if(password.length<8){
-message("recoveryMessage","La contraseña debe tener al menos 8 caracteres.");
-return;
-}
-
-if(password!==confirmation){
-message("recoveryMessage","Las contraseñas no coinciden.");
-return;
-}
-
-$("updatePasswordBtn").disabled=true;
-message("recoveryMessage","Actualizando contraseña...");
-
-const {data,error}=await db.auth.updateUser({password});
-
-$("updatePasswordBtn").disabled=false;
-
-if(error){
-message("recoveryMessage","No se pudo actualizar: "+error.message);
-return;
-}
-
-recoveryMode=false;
-currentUser=data.user||null;
-$("newPassword").value="";
-$("confirmPassword").value="";
-message("loginMessage","¡Contraseña actualizada correctamente!");
-
-if(currentUser){
-showAdmin();
-await loadAdmin();
-}else{
-showLogin();
-}
-});
-
-/* DETECTAR RECUPERACIÓN */
-db.auth.onAuthStateChange((event,session)=>{
-if(event==="PASSWORD_RECOVERY"){
-recoveryMode=true;
-currentUser=session?.user||null;
-showRecovery();
-return;
-}
-
-if(event==="SIGNED_OUT"){
-recoveryMode=false;
-currentUser=null;
-showLogin();
-return;
-}
-
-if(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="USER_UPDATED"){
-if(!recoveryMode){
-setTimeout(()=>checkAdmin(),0);
-}
-}
-});
-
-/* CERRAR SESIÓN */
-$("logoutBtn").addEventListener("click",async()=>{
-const {error}=await db.auth.signOut();
-
-if(error){
-message("saveMessage","No se pudo cerrar sesión: "+error.message);
-return;
-}
-
-recoveryMode=false;
-currentUser=null;
-showLogin();
-});
-
-/* CARGAR ADMINISTRACIÓN */
-async function loadAdmin(){
-const {data,error}=await db.from("zp_elecciones")
-.select("*").order("created_at",{ascending:false});
-
-if(error){
-message("saveMessage",error.message);
-return;
-}
-
-const all=data||[];
-elections=all;
-
-const opts=all.map(e=>
-`<option value="${esc(e.id)}">${esc(e.nombre)} · ${esc(e.canton)}</option>`
-).join("");
-
-$("adminElection").innerHTML=opts;
-$("publishElection").innerHTML=opts;
-
-if(!all.length){
-$("adminParish").innerHTML="";
-$("voteInputs").innerHTML="";
-$("adminActs").innerHTML='<div class="empty">No hay elecciones registradas.</div>';
-return;
-}
-
-await loadAdminParishes();
-await loadAdminActs();
-}
-
-async function loadAdminParishes(){
-const electionId=$("adminElection").value;
-if(!electionId)return;
-
-const {data,error}=await db.from("zp_parroquias")
-.select("*").eq("eleccion_id",electionId)
-.order("orden",{ascending:true});
-
-if(error){
-message("saveMessage",error.message);
-return;
-}
-
-parishes=data||[];
-
-$("adminParish").innerHTML=parishes.map(p=>
-`<option value="${esc(p.id)}">${esc(p.nombre)}</option>`
-).join("");
-
-const {data:cData,error:cError}=await db.from("zp_candidatos")
-.select("*").eq("eleccion_id",electionId)
-.eq("activo",true).order("orden",{ascending:true});
-
-if(cError){
-message("saveMessage",cError.message);
-return;
-}
-
-candidates=cData||[];
-
-$("voteInputs").innerHTML=candidates.map(c=>`
-<div class="candidate-input">
-<label>${esc(c.nombre)}<br>
-<small>${esc(c.organizacion||"")} · Lista ${esc(c.lista||"")}</small>
-</label>
-<input type="number" min="0" step="1" data-candidate="${esc(c.id)}" placeholder="Votos" value="0">
-</div>`).join("");
-
-if(!candidates.length){
-$("voteInputs").innerHTML='<div class="empty">No hay candidatos activos registrados para esta elección.</div>';
-}
-}
-
-$("adminElection").addEventListener("change",async()=>{
-await loadAdminParishes();
-await loadAdminActs();
-});
-
-$("refreshAdmin").addEventListener("click",loadAdmin);
-
-/* GUARDAR ACTA Y VOTOS */
-$("saveActBtn").addEventListener("click",async()=>{
-if(!currentUser)return;
-
-const electionId=$("adminElection").value;
-const parishId=$("adminParish").value;
-const code=$("actCode").value.trim();
-
-if(!electionId||!parishId||!code){
-message("saveMessage","Selecciona elección, parroquia e ingresa el código del acta.");
-return;
-}
-
-const inputs=[...document.querySelectorAll("[data-candidate]")];
-
-if(!inputs.length){
-message("saveMessage","Esta elección no tiene candidatos activos.");
-return;
-}
-
-const votes=inputs.map(i=>({
-candidato_id:i.dataset.candidate,
-votos:Number(i.value)
-}));
-
-if(votes.some(v=>!Number.isInteger(v.votos)||v.votos<0)){
-message("saveMessage","Revisa los votos ingresados.");
-return;
-}
-
-$("saveActBtn").disabled=true;
-message("saveMessage","Guardando acta...");
-
-const {data:act,error}=await db.from("zp_actas").insert({
-eleccion_id:electionId,
-parroquia_id:parishId,
-codigo_interno:code,
-foto_path:$("photoPath").value.trim()||null,
-estado:"pendiente",
-observacion:$("observation").value.trim()||null,
-registrado_por:currentUser.id
-}).select().single();
-
-if(error){
-message("saveMessage","Error al guardar acta: "+error.message);
-$("saveActBtn").disabled=false;
-return;
-}
-
-const rows=votes.map(v=>({
-acta_id:act.id,
-candidato_id:v.candidato_id,
-votos:v.votos
-}));
-
-const {error:vError}=await db.from("zp_votos_acta").insert(rows);
-
-$("saveActBtn").disabled=false;
-
-if(vError){
-message("saveMessage","El acta se guardó, pero hubo un error al guardar los votos: "+vError.message+". No repitas el acta; avísanos.");
-await loadAdminActs();
-return;
-}
-
-$("actCode").value="";
-$("photoPath").value="";
-$("observation").value="";
-inputs.forEach(i=>i.value=0);
-
-message("saveMessage","Acta y votos guardados. Estado: pendiente de verificación.");
-await loadAdminActs();
-});
-
-/* LISTAR ACTAS */
-async function loadAdminActs(){
-const electionId=$("adminElection").value;
-if(!electionId)return;
-
-const {data,error}=await db.from("zp_actas")
-.select("*, zp_parroquias(nombre)")
-.eq("eleccion_id",electionId)
-.order("created_at",{ascending:false});
-
-if(error){
-$("adminActs").textContent=error.message;
-return;
-}
-
-$("adminActs").innerHTML=(data||[]).map(a=>{
-const verified=["verificada","verificado","aprobada","aprobado"]
-.includes(String(a.estado||"").toLowerCase());
-
-return `<div class="backup-row">
-<strong>${esc(a.codigo_interno)}</strong>
-· ${esc(a.zp_parroquias?.nombre||"")}
-· ${esc(a.estado)}
-${a.foto_path?` · <a href="${esc(a.foto_path)}" target="_blank" rel="noopener">Foto</a>`:""}
-${verified?"":`<br><button class="btn" style="margin-top:8px" onclick="verifyAct('${esc(a.id)}')">Verificar acta</button>`}
-</div>`;
-}).join("")||'<div class="empty">No hay actas registradas.</div>';
-}
-
-/* VERIFICAR ACTAS */
-window.verifyAct=async id=>{
-if(!currentUser)return;
-
-if(!confirm("¿Confirmas que esta acta fue revisada y está correcta?"))return;
-
-const {error}=await db.from("zp_actas").update({
-estado:"verificada",
-verificado_por:currentUser.id,
-updated_at:new Date().toISOString()
-}).eq("id",id);
-
-if(error){
-alert("No se pudo verificar: "+error.message);
-}else{
-alert("Acta verificada correctamente.");
-await loadAdminActs();
-await loadPublic();
-}
-};
-
-/* PUBLICAR O RETIRAR */
-$("publishBtn").addEventListener("click",()=>setPublication(true));
-$("unpublishBtn").addEventListener("click",()=>setPublication(false));
-
-async function setPublication(value){
-const id=$("publishElection").value;
-
-if(!id){
-message("publishMessage","Selecciona una elección.");
-return;
-}
-
-const action=value?"publicar":"retirar la publicación de";
-
-if(!confirm(`¿Deseas ${action} esta elección?`))return;
-
-const {error}=await db.from("zp_elecciones")
-.update({publicada:value}).eq("id",id);
-
-if(error){
-message("publishMessage","Error: "+error.message);
-}else{
-message("publishMessage",value?"Resultados publicados.":"Publicación retirada.");
-await loadPublic();
-}
-}
-
-/* INICIO */
+/* INICIO Y ACTUALIZACIÓN AUTOMÁTICA */
 loadPublic();
-
-setTimeout(()=>{
-if(!recoveryMode)checkAdmin();
-},500);
-
 setInterval(loadPublic,60000);
 </script>
 </body>
