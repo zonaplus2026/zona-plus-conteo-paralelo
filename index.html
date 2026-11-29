@@ -1,4 +1,3 @@
-```html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -46,17 +45,24 @@ h1{font-size:25px;margin:0 0 7px;color:var(--navy)}
 .result-numbers{min-width:82px;text-align:right}
 .percent{font-size:20px;font-weight:800;color:var(--blue)}
 .vote-number{font-size:12px;color:var(--muted);margin-top:4px}
-.candidate-parishes{margin-top:15px;border-top:1px solid var(--border);padding-top:12px}
-.candidate-parishes h3{font-size:13px;color:var(--navy);margin:0 0 9px}
-.candidate-parish-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.candidate-parish{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#f5f7fc;border-radius:8px;padding:9px 10px;font-size:12px}
-.candidate-parish span{color:var(--muted);min-width:0;overflow-wrap:anywhere}
-.candidate-parish strong{color:var(--blue);white-space:nowrap}
-.parish-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.parish{background:#f5f7fc;border-radius:9px;padding:14px}
-.parish strong{display:block;color:var(--navy);font-size:13px}
-.parish span{font-size:19px;font-weight:bold;color:var(--blue);display:block;margin-top:8px}
-.parish small{font-size:11px;color:var(--muted)}
+
+/* PARROQUIAS DESPLEGABLES */
+.parish-grid{display:flex;flex-direction:column;gap:9px}
+.parish{background:#f5f7fc;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.parish-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:transparent;border:0;text-align:left;color:var(--navy)}
+.parish-toggle-main{display:flex;flex-direction:column;gap:5px;min-width:0}
+.parish-name{font-size:14px;font-weight:700}
+.parish-total{font-size:12px;color:var(--muted)}
+.parish-toggle-side{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.parish-votes{font-size:17px;font-weight:800;color:var(--blue)}
+.parish-arrow{font-size:20px;font-weight:bold;color:var(--blue);transition:transform .2s ease}
+.parish-toggle[aria-expanded="true"] .parish-arrow{transform:rotate(180deg)}
+.parish-detail{padding:0 13px 13px;border-top:1px solid var(--border)}
+.parish-detail-title{font-size:12px;font-weight:bold;color:var(--navy);padding:11px 0 7px}
+.parish-candidate{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;margin-top:6px;background:white;border-radius:8px;font-size:12px}
+.parish-candidate-name{min-width:0;overflow-wrap:anywhere;color:var(--text)}
+.parish-candidate-votes{white-space:nowrap;font-weight:800;color:var(--blue)}
+
 .backup-row{padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
 .backup-row:last-child{border:0}
 button{cursor:pointer}
@@ -76,10 +82,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 .hidden{display:none!important}
 .auth-message{margin-top:12px;line-height:1.5}
 .public-note{background:#eef2ff;border-left:4px solid var(--blue);padding:11px;border-radius:7px;font-size:12px;margin:12px 0;color:var(--navy)}
+
 @media(max-width:650px){
 .header-inner{align-items:flex-start;flex-direction:column}
 .header-label{text-align:left}
-.parish-grid{grid-template-columns:1fr 1fr}
 .form-grid{grid-template-columns:1fr}
 .candidate-top{gap:9px}
 .photo-wrap,.photo,.photo-placeholder{width:58px;height:58px}
@@ -87,11 +93,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 .percent{font-size:17px}
 .result-numbers{min-width:72px}
 .candidate-card{padding:12px}
-.candidate-parish-list{grid-template-columns:1fr}
 .summary-grid{grid-template-columns:repeat(3,1fr)}
 .summary-card{padding:9px}
 .summary-card strong{font-size:19px}
 .candidate-input{grid-template-columns:1fr 100px}
+.parish-toggle{padding:12px}
+.parish-candidate{align-items:flex-start}
 }
 </style>
 </head>
@@ -259,10 +266,7 @@ $("recoveryArea").classList.remove("hidden");
 message("recoveryMessage","Enlace reconocido. Puedes establecer tu nueva contraseña.");
 }
 
-/* RESULTADOS PÚBLICOS
-   Se consultan las elecciones aunque publicada sea false.
-   Así se muestran candidatos y resultados en cero desde el inicio.
-*/
+/* RESULTADOS PÚBLICOS */
 async function loadPublic(){
 $("updateStatus").textContent="Actualizando información...";
 
@@ -398,14 +402,6 @@ onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"
 </div>`
 :`<div class="photo-wrap"><div class="photo-placeholder" style="display:flex">Sin fotografía</div></div>`;
 
-const parishBreakdown=parishes.length
-?parishes.map(p=>`
-<div class="candidate-parish">
-<span>${esc(p.nombre)}</span>
-<strong>${(candidateParishTotals[c.id]?.[p.id]||0).toLocaleString("es-EC")}</strong>
-</div>`).join("")
-:'<div class="empty">No hay parroquias registradas.</div>';
-
 return `<article class="candidate-card">
 <div class="candidate-top">
 ${photo}
@@ -419,21 +415,42 @@ ${photo}
 <div class="vote-number">${votes.toLocaleString("es-EC")} votos</div>
 </div>
 </div>
-<div class="candidate-parishes">
-<h3>Votos por parroquia</h3>
-<div class="candidate-parish-list">${parishBreakdown}</div>
-</div>
 </article>`;
 }).join("")
 :'<div class="empty">No hay candidatos activos registrados para esta elección.</div>';
 
+/* CADA PARROQUIA SE ABRE POR SEPARADO */
 $("parishResults").innerHTML=parishes.length
-?parishes.map(p=>`
-<div class="parish">
-<strong>${esc(p.nombre)}</strong>
-<span>${(parishTotals[p.id]||0).toLocaleString("es-EC")}</span>
-<small>Votos verificados</small>
-</div>`).join("")
+?parishes.map(p=>{
+const parishVotes=candidates.map(c=>({
+name:c.nombre,
+organization:c.organizacion||"",
+list:c.lista||"",
+votes:candidateParishTotals[c.id]?.[p.id]||0
+}));
+
+return `<div class="parish">
+<button type="button" class="parish-toggle" aria-expanded="false" onclick="toggleParish('${esc(p.id)}')">
+<span class="parish-toggle-main">
+<span class="parish-name">${esc(p.nombre)}</span>
+<span class="parish-total">Toca para consultar los votos por candidato</span>
+</span>
+<span class="parish-toggle-side">
+<span class="parish-votes">${(parishTotals[p.id]||0).toLocaleString("es-EC")}</span>
+<span class="parish-arrow" aria-hidden="true">⌄</span>
+</span>
+</button>
+
+<div class="parish-detail" id="parish-detail-${esc(p.id)}" hidden>
+<div class="parish-detail-title">Resultados de ${esc(p.nombre)}</div>
+${parishVotes.map(c=>`
+<div class="parish-candidate">
+<span class="parish-candidate-name">${esc(c.name)} · ${esc(c.organization)} · Lista ${esc(c.list)}</span>
+<strong class="parish-candidate-votes">${c.votes.toLocaleString("es-EC")} votos</strong>
+</div>`).join("")}
+</div>
+</div>`;
+}).join("")
 :'<div class="empty">No hay parroquias registradas para esta elección.</div>';
 
 $("backupResults").innerHTML=verified.length
@@ -455,6 +472,18 @@ message("electionStatus",
 $("updateStatus").textContent="Actualizado: "+new Date().toLocaleTimeString("es-EC");
 }
 
+/* FUNCIÓN PARA ABRIR Y CERRAR CADA PARROQUIA */
+window.toggleParish=function(id){
+const detail=$("parish-detail-"+id);
+const button=document.querySelector(`.parish-toggle[onclick="toggleParish('${id}')"]`);
+
+if(!detail||!button)return;
+
+const willOpen=detail.hidden;
+detail.hidden=!willOpen;
+button.setAttribute("aria-expanded",String(willOpen));
+};
+
 /* BOTONES DE CANTÓN */
 document.querySelectorAll(".tab").forEach(btn=>{
 btn.addEventListener("click",()=>{
@@ -468,13 +497,17 @@ loadPublic();
 /* SESIÓN */
 async function checkAdmin(){
 if(recoveryMode)return;
+
 const {data,error}=await db.auth.getSession();
+
 if(error){
 showLogin();
 message("loginMessage","Error al comprobar sesión: "+error.message);
 return;
 }
+
 currentUser=data.session?.user||null;
+
 if(currentUser){
 showAdmin();
 await loadAdmin();
@@ -487,18 +520,24 @@ showLogin();
 $("loginBtn").addEventListener("click",async()=>{
 const email=$("email").value.trim();
 const password=$("password").value;
+
 if(!email||!password){
 message("loginMessage","Escribe tu correo y contraseña.");
 return;
 }
+
 $("loginBtn").disabled=true;
 message("loginMessage","Ingresando...");
+
 const {data,error}=await db.auth.signInWithPassword({email,password});
+
 $("loginBtn").disabled=false;
+
 if(error){
 message("loginMessage","No se pudo ingresar: "+error.message);
 return;
 }
+
 currentUser=data.user;
 await checkAdmin();
 });
@@ -507,27 +546,35 @@ await checkAdmin();
 $("updatePasswordBtn").addEventListener("click",async()=>{
 const password=$("newPassword").value;
 const confirmation=$("confirmPassword").value;
+
 if(password.length<8){
 message("recoveryMessage","La contraseña debe tener al menos 8 caracteres.");
 return;
 }
+
 if(password!==confirmation){
 message("recoveryMessage","Las contraseñas no coinciden.");
 return;
 }
+
 $("updatePasswordBtn").disabled=true;
 message("recoveryMessage","Actualizando contraseña...");
+
 const {data,error}=await db.auth.updateUser({password});
+
 $("updatePasswordBtn").disabled=false;
+
 if(error){
 message("recoveryMessage","No se pudo actualizar: "+error.message);
 return;
 }
+
 recoveryMode=false;
 currentUser=data.user||null;
 $("newPassword").value="";
 $("confirmPassword").value="";
 message("loginMessage","¡Contraseña actualizada correctamente!");
+
 if(currentUser){
 showAdmin();
 await loadAdmin();
@@ -544,12 +591,14 @@ currentUser=session?.user||null;
 showRecovery();
 return;
 }
+
 if(event==="SIGNED_OUT"){
 recoveryMode=false;
 currentUser=null;
 showLogin();
 return;
 }
+
 if(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="TOKEN_REFRESHED"||event==="USER_UPDATED"){
 if(!recoveryMode){
 setTimeout(()=>checkAdmin(),0);
@@ -560,10 +609,12 @@ setTimeout(()=>checkAdmin(),0);
 /* CERRAR SESIÓN */
 $("logoutBtn").addEventListener("click",async()=>{
 const {error}=await db.auth.signOut();
+
 if(error){
 message("saveMessage","No se pudo cerrar sesión: "+error.message);
 return;
 }
+
 recoveryMode=false;
 currentUser=null;
 showLogin();
@@ -573,23 +624,29 @@ showLogin();
 async function loadAdmin(){
 const {data,error}=await db.from("zp_elecciones")
 .select("*").order("created_at",{ascending:false});
+
 if(error){
 message("saveMessage",error.message);
 return;
 }
+
 const all=data||[];
 elections=all;
+
 const opts=all.map(e=>
 `<option value="${esc(e.id)}">${esc(e.nombre)} · ${esc(e.canton)}</option>`
 ).join("");
+
 $("adminElection").innerHTML=opts;
 $("publishElection").innerHTML=opts;
+
 if(!all.length){
 $("adminParish").innerHTML="";
 $("voteInputs").innerHTML="";
 $("adminActs").innerHTML='<div class="empty">No hay elecciones registradas.</div>';
 return;
 }
+
 await loadAdminParishes();
 await loadAdminActs();
 }
@@ -606,7 +663,9 @@ if(error){
 message("saveMessage",error.message);
 return;
 }
+
 parishes=data||[];
+
 $("adminParish").innerHTML=parishes.map(p=>
 `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`
 ).join("");
@@ -619,6 +678,7 @@ if(cError){
 message("saveMessage",cError.message);
 return;
 }
+
 candidates=cData||[];
 
 $("voteInputs").innerHTML=candidates.map(c=>`
@@ -644,6 +704,7 @@ $("refreshAdmin").addEventListener("click",loadAdmin);
 /* GUARDAR ACTA Y VOTOS */
 $("saveActBtn").addEventListener("click",async()=>{
 if(!currentUser)return;
+
 const electionId=$("adminElection").value;
 const parishId=$("adminParish").value;
 const code=$("actCode").value.trim();
@@ -652,15 +713,19 @@ if(!electionId||!parishId||!code){
 message("saveMessage","Selecciona elección, parroquia e ingresa el código del acta.");
 return;
 }
+
 const inputs=[...document.querySelectorAll("[data-candidate]")];
+
 if(!inputs.length){
 message("saveMessage","Esta elección no tiene candidatos activos.");
 return;
 }
+
 const votes=inputs.map(i=>({
 candidato_id:i.dataset.candidate,
 votos:Number(i.value)
 }));
+
 if(votes.some(v=>!Number.isInteger(v.votos)||v.votos<0)){
 message("saveMessage","Revisa los votos ingresados.");
 return;
@@ -692,6 +757,7 @@ votos:v.votos
 }));
 
 const {error:vError}=await db.from("zp_votos_acta").insert(rows);
+
 $("saveActBtn").disabled=false;
 
 if(vError){
@@ -704,6 +770,7 @@ $("actCode").value="";
 $("photoPath").value="";
 $("observation").value="";
 inputs.forEach(i=>i.value=0);
+
 message("saveMessage","Acta y votos guardados. Estado: pendiente de verificación.");
 await loadAdminActs();
 });
@@ -726,6 +793,7 @@ return;
 $("adminActs").innerHTML=(data||[]).map(a=>{
 const verified=["verificada","verificado","aprobada","aprobado"]
 .includes(String(a.estado||"").toLowerCase());
+
 return `<div class="backup-row">
 <strong>${esc(a.codigo_interno)}</strong>
 · ${esc(a.zp_parroquias?.nombre||"")}
@@ -739,12 +807,15 @@ ${verified?"":`<br><button class="btn" style="margin-top:8px" onclick="verifyAct
 /* VERIFICAR ACTAS */
 window.verifyAct=async id=>{
 if(!currentUser)return;
+
 if(!confirm("¿Confirmas que esta acta fue revisada y está correcta?"))return;
+
 const {error}=await db.from("zp_actas").update({
 estado:"verificada",
 verificado_por:currentUser.id,
 updated_at:new Date().toISOString()
 }).eq("id",id);
+
 if(error){
 alert("No se pudo verificar: "+error.message);
 }else{
@@ -760,14 +831,19 @@ $("unpublishBtn").addEventListener("click",()=>setPublication(false));
 
 async function setPublication(value){
 const id=$("publishElection").value;
+
 if(!id){
 message("publishMessage","Selecciona una elección.");
 return;
 }
+
 const action=value?"publicar":"retirar la publicación de";
+
 if(!confirm(`¿Deseas ${action} esta elección?`))return;
+
 const {error}=await db.from("zp_elecciones")
 .update({publicada:value}).eq("id",id);
+
 if(error){
 message("publishMessage","Error: "+error.message);
 }else{
