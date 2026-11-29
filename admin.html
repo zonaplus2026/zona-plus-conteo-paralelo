@@ -1,0 +1,660 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Administración electoral | Zona Plus</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root{
+--navy:#071D65;
+--blue:#123FCB;
+--purple:#7026D9;
+--bg:#f2f4f9;
+--text:#17213b;
+--muted:#68738a;
+--border:#e2e7f0;
+--white:#fff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--text)}
+header{background:linear-gradient(110deg,var(--navy),var(--blue),var(--purple));color:white;padding:22px 16px}
+.header-inner{max-width:1050px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{font-size:25px;font-weight:900;letter-spacing:.5px}
+.brand small{display:block;font-size:11px;font-weight:500;letter-spacing:2px;margin-top:4px}
+.header-label{text-align:right;font-size:13px}
+main{max-width:1050px;margin:22px auto;padding:0 14px}
+h1{font-size:24px;margin:0 0 7px;color:var(--navy)}
+h2{font-size:18px;color:var(--navy);margin:0 0 15px}
+.subtitle{color:var(--muted);font-size:13px;margin-bottom:20px}
+.panel{background:white;border:1px solid var(--border);border-radius:13px;padding:18px;margin-bottom:18px;box-shadow:0 3px 12px #15254a0a}
+.status{font-size:13px;color:var(--muted);white-space:pre-wrap;line-height:1.5}
+.auth-message{margin-top:12px;line-height:1.5}
+label{display:block;font-size:13px;font-weight:bold;color:var(--navy);margin-top:8px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cfd6e5;border-radius:8px;margin:6px 0 13px;font:inherit;background:white;color:var(--text)}
+textarea{resize:vertical}
+button{cursor:pointer}
+.btn{border:0;background:var(--blue);color:white;border-radius:8px;padding:11px 15px;font-weight:bold}
+.btn.secondary{background:#e9edf7;color:var(--navy)}
+.btn.danger{background:#a52a3a}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.notice{background:#eef2ff;border-left:4px solid var(--blue);padding:12px;border-radius:7px;font-size:13px;margin:12px 0}
+.candidate-input{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--border)}
+.candidate-input:last-child{border-bottom:0}
+.candidate-input label{margin:0}
+.candidate-input small{font-weight:normal;color:var(--muted)}
+.backup-row{padding:13px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:1.6}
+.backup-row:last-child{border:0}
+.empty{text-align:center;color:var(--muted);padding:22px 10px;font-size:14px}
+.hidden{display:none!important}
+.auth-panel{max-width:520px;margin:25px auto}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
+.admin-title{margin-top:25px!important}
+.inline-status{margin:8px 0}
+@media(max-width:650px){
+.header-inner{align-items:flex-start;flex-direction:column}
+.header-label{text-align:left}
+.panel{padding:14px}
+.candidate-input{grid-template-columns:1fr 105px;gap:8px}
+}
+</style>
+</head>
+
+<body>
+<header>
+<div class="header-inner">
+  <div class="brand">ZONA PLUS
+    <small>NOTICIAS CLARAS Y SIN FILTROS</small>
+  </div>
+  <div class="header-label">
+    ADMINISTRACIÓN ELECTORAL 2026<br>
+    <span id="connectionStatus">Conectando con el sistema...</span>
+  </div>
+</div>
+</header>
+
+<main>
+<h1>Panel administrativo</h1>
+<div class="subtitle">Registro, revisión y publicación de actas del conteo paralelo electoral.</div>
+
+<section class="panel auth-panel" id="authPanel">
+  <div id="loginArea">
+    <h2>Acceso administrativo</h2>
+    <p class="status">Ingreso exclusivo para personal autorizado.</p>
+
+    <label for="email">Correo electrónico</label>
+    <input id="email" type="email" placeholder="Correo del administrador" autocomplete="username">
+
+    <label for="password">Contraseña</label>
+    <input id="password" type="password" placeholder="Contraseña" autocomplete="current-password">
+
+    <button class="btn" id="loginBtn">Ingresar</button>
+    <div id="loginMessage" class="status auth-message"></div>
+  </div>
+
+  <div id="recoveryArea" class="hidden">
+    <h2>Crear nueva contraseña</h2>
+    <p class="status">Escribe y confirma tu nueva contraseña administrativa.</p>
+
+    <label for="newPassword">Nueva contraseña</label>
+    <input id="newPassword" type="password" placeholder="Escribe tu nueva contraseña" autocomplete="new-password">
+
+    <label for="confirmPassword">Confirmar nueva contraseña</label>
+    <input id="confirmPassword" type="password" placeholder="Repite tu nueva contraseña" autocomplete="new-password">
+
+    <button class="btn" id="updatePasswordBtn">Guardar nueva contraseña</button>
+    <div id="recoveryMessage" class="status auth-message"></div>
+  </div>
+</section>
+
+<div id="adminArea" class="hidden">
+  <section class="panel">
+    <div class="notice">Sesión administrativa activa. Registra las actas y verifica cuidadosamente la información antes de publicar resultados.</div>
+    <div class="admin-actions">
+      <button class="btn secondary" id="refreshAdmin">Actualizar información</button>
+      <button class="btn danger" id="logoutBtn">Cerrar sesión</button>
+    </div>
+    <div id="adminMessage" class="status inline-status"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Registrar nueva acta</h2>
+
+    <label for="adminElection">Elección</label>
+    <select id="adminElection"></select>
+
+    <label for="adminParish">Parroquia</label>
+    <select id="adminParish"></select>
+
+    <label for="actCode">Código interno del acta</label>
+    <input id="actCode" placeholder="Ej. PORT-001">
+
+    <label for="photoPath">Enlace de fotografía del acta (opcional)</label>
+    <input id="photoPath" type="url" placeholder="https://...">
+
+    <label for="observation">Observación</label>
+    <textarea id="observation" rows="2" placeholder="Observaciones del acta"></textarea>
+
+    <h2 class="admin-title">Votos por candidato</h2>
+    <div id="voteInputs"></div>
+
+    <button class="btn" id="saveActBtn">Guardar acta y votos</button>
+    <div id="saveMessage" class="status auth-message"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Actas registradas</h2>
+    <p class="status">Las actas pendientes pueden verificarse después de revisar la información.</p>
+    <div id="adminActs"><div class="empty">Cargando actas...</div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Publicación de resultados</h2>
+    <label for="publishElection">Elección</label>
+    <select id="publishElection"></select>
+
+    <div class="admin-actions">
+      <button class="btn" id="publishBtn">Publicar resultados</button>
+      <button class="btn secondary" id="unpublishBtn">Retirar publicación</button>
+    </div>
+    <div id="publishMessage" class="status auth-message"></div>
+  </section>
+</div>
+</main>
+
+<footer>
+Zona Plus · Administración del conteo paralelo electoral 2026<br>
+Sistema independiente. No constituye resultado oficial del CNE.
+</footer>
+
+<script>
+const SUPABASE_URL = "https://wtlxcdxcdjxydhprqmuz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_zKQqRsuGOyUNsy7meA39rA_OtNq-qnJ";
+
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let elections = [];
+let parishes = [];
+let candidates = [];
+let recoveryMode = false;
+let loadingAdmin = false;
+
+const $ = id => document.getElementById(id);
+
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+}[c]));
+
+function message(id,text){
+  $(id).textContent = text;
+}
+
+function showLogin(){
+  $("authPanel").classList.remove("hidden");
+  $("loginArea").classList.remove("hidden");
+  $("recoveryArea").classList.add("hidden");
+  $("adminArea").classList.add("hidden");
+}
+
+function showAdmin(){
+  $("authPanel").classList.add("hidden");
+  $("adminArea").classList.remove("hidden");
+  $("connectionStatus").textContent = "Sesión administrativa activa";
+}
+
+function showRecovery(){
+  $("authPanel").classList.remove("hidden");
+  $("loginArea").classList.add("hidden");
+  $("recoveryArea").classList.remove("hidden");
+  $("adminArea").classList.add("hidden");
+  message("recoveryMessage","Enlace reconocido. Puedes establecer tu nueva contraseña.");
+}
+
+/* COMPROBAR SESIÓN */
+async function checkAdmin(){
+  if(recoveryMode)return;
+
+  const {data,error} = await db.auth.getSession();
+
+  if(error){
+    showLogin();
+    message("loginMessage","Error al comprobar sesión: "+error.message);
+    return;
+  }
+
+  currentUser = data.session?.user || null;
+
+  if(currentUser){
+    showAdmin();
+    await loadAdmin();
+  }else{
+    showLogin();
+    $("connectionStatus").textContent = "Esperando acceso autorizado";
+  }
+}
+
+/* INICIAR SESIÓN */
+$("loginBtn").addEventListener("click",async()=>{
+  const email = $("email").value.trim();
+  const password = $("password").value;
+
+  if(!email || !password){
+    message("loginMessage","Escribe tu correo y contraseña.");
+    return;
+  }
+
+  $("loginBtn").disabled = true;
+  message("loginMessage","Ingresando...");
+
+  const {data,error} = await db.auth.signInWithPassword({email,password});
+
+  $("loginBtn").disabled = false;
+
+  if(error){
+    message("loginMessage","No se pudo ingresar: "+error.message);
+    return;
+  }
+
+  currentUser = data.user;
+  showAdmin();
+  await loadAdmin();
+});
+
+/* RECUPERACIÓN DE CONTRASEÑA */
+$("updatePasswordBtn").addEventListener("click",async()=>{
+  const password = $("newPassword").value;
+  const confirmation = $("confirmPassword").value;
+
+  if(password.length < 8){
+    message("recoveryMessage","La contraseña debe tener al menos 8 caracteres.");
+    return;
+  }
+
+  if(password !== confirmation){
+    message("recoveryMessage","Las contraseñas no coinciden.");
+    return;
+  }
+
+  $("updatePasswordBtn").disabled = true;
+  message("recoveryMessage","Actualizando contraseña...");
+
+  const {data,error} = await db.auth.updateUser({password});
+
+  $("updatePasswordBtn").disabled = false;
+
+  if(error){
+    message("recoveryMessage","No se pudo actualizar: "+error.message);
+    return;
+  }
+
+  recoveryMode = false;
+  currentUser = data.user || null;
+  $("newPassword").value = "";
+  $("confirmPassword").value = "";
+
+  if(currentUser){
+    showAdmin();
+    await loadAdmin();
+  }else{
+    showLogin();
+    message("loginMessage","Contraseña actualizada correctamente. Ingresa nuevamente.");
+  }
+});
+
+/* DETECTAR RECUPERACIÓN Y CAMBIOS DE SESIÓN */
+db.auth.onAuthStateChange((event,session)=>{
+  if(event === "PASSWORD_RECOVERY"){
+    recoveryMode = true;
+    currentUser = session?.user || null;
+    showRecovery();
+    return;
+  }
+
+  if(event === "SIGNED_OUT"){
+    recoveryMode = false;
+    currentUser = null;
+    showLogin();
+    $("connectionStatus").textContent = "Sesión cerrada";
+    return;
+  }
+
+  if(event === "SIGNED_IN" && !recoveryMode){
+    currentUser = session?.user || null;
+    setTimeout(()=>checkAdmin(),0);
+  }
+});
+
+/* CERRAR SESIÓN */
+$("logoutBtn").addEventListener("click",async()=>{
+  const {error} = await db.auth.signOut();
+
+  if(error){
+    message("adminMessage","No se pudo cerrar sesión: "+error.message);
+    return;
+  }
+
+  recoveryMode = false;
+  currentUser = null;
+  showLogin();
+});
+
+/* CARGAR INFORMACIÓN ADMINISTRATIVA */
+async function loadAdmin(){
+  if(!currentUser || loadingAdmin)return;
+
+  loadingAdmin = true;
+  $("refreshAdmin").disabled = true;
+  message("adminMessage","Actualizando información...");
+
+  const {data,error} = await db.from("zp_elecciones")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    message("adminMessage","Error al cargar elecciones: "+error.message);
+    $("refreshAdmin").disabled = false;
+    loadingAdmin = false;
+    return;
+  }
+
+  elections = data || [];
+
+  const opts = elections.map(e=>
+    `<option value="${esc(e.id)}">${esc(e.nombre)} · ${esc(e.canton)}</option>`
+  ).join("");
+
+  $("adminElection").innerHTML = opts;
+  $("publishElection").innerHTML = opts;
+
+  if(!elections.length){
+    $("adminParish").innerHTML = "";
+    $("voteInputs").innerHTML = "";
+    $("adminActs").innerHTML = '<div class="empty">No hay elecciones registradas.</div>';
+    message("adminMessage","No hay elecciones disponibles.");
+    $("refreshAdmin").disabled = false;
+    loadingAdmin = false;
+    return;
+  }
+
+  await loadAdminParishes();
+  await loadAdminActs();
+
+  message("adminMessage","Información actualizada correctamente.");
+  $("refreshAdmin").disabled = false;
+  loadingAdmin = false;
+}
+
+async function loadAdminParishes(){
+  const electionId = $("adminElection").value;
+  if(!electionId)return;
+
+  const {data,error} = await db.from("zp_parroquias")
+    .select("*")
+    .eq("eleccion_id",electionId)
+    .order("orden",{ascending:true});
+
+  if(error){
+    message("saveMessage","Error al cargar parroquias: "+error.message);
+    return;
+  }
+
+  parishes = data || [];
+
+  $("adminParish").innerHTML = parishes.map(p=>
+    `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`
+  ).join("");
+
+  const {data:cData,error:cError} = await db.from("zp_candidatos")
+    .select("*")
+    .eq("eleccion_id",electionId)
+    .eq("activo",true)
+    .order("orden",{ascending:true});
+
+  if(cError){
+    message("saveMessage","Error al cargar candidatos: "+cError.message);
+    return;
+  }
+
+  candidates = cData || [];
+
+  $("voteInputs").innerHTML = candidates.map(c=>`
+    <div class="candidate-input">
+      <label>${esc(c.nombre)}<br>
+        <small>${esc(c.organizacion || "")} · Lista ${esc(c.lista || "")}</small>
+      </label>
+      <input type="number" min="0" step="1"
+        data-candidate="${esc(c.id)}"
+        placeholder="Votos" value="0">
+    </div>
+  `).join("");
+
+  if(!candidates.length){
+    $("voteInputs").innerHTML = '<div class="empty">No hay candidatos activos registrados para esta elección.</div>';
+  }
+}
+
+/* CAMBIAR ELECCIÓN */
+$("adminElection").addEventListener("change",async()=>{
+  await loadAdminParishes();
+  await loadAdminActs();
+});
+
+$("refreshAdmin").addEventListener("click",loadAdmin);
+
+/* GUARDAR ACTA Y VOTOS */
+$("saveActBtn").addEventListener("click",async()=>{
+  if(!currentUser){
+    message("saveMessage","Debes iniciar sesión nuevamente.");
+    return;
+  }
+
+  const electionId = $("adminElection").value;
+  const parishId = $("adminParish").value;
+  const code = $("actCode").value.trim();
+  const photo = $("photoPath").value.trim();
+
+  if(!electionId || !parishId || !code){
+    message("saveMessage","Selecciona elección, parroquia e ingresa el código del acta.");
+    return;
+  }
+
+  if(photo){
+    try{
+      const url = new URL(photo);
+      if(url.protocol !== "https:" && url.protocol !== "http:"){
+        message("saveMessage","El enlace de la fotografía no es válido.");
+        return;
+      }
+    }catch{
+      message("saveMessage","El enlace de la fotografía no es válido.");
+      return;
+    }
+  }
+
+  const inputs = [...document.querySelectorAll("[data-candidate]")];
+
+  if(!inputs.length){
+    message("saveMessage","Esta elección no tiene candidatos activos.");
+    return;
+  }
+
+  const votes = inputs.map(i=>({
+    candidato_id:i.dataset.candidate,
+    votos:Number(i.value)
+  }));
+
+  if(votes.some(v=>!Number.isInteger(v.votos) || v.votos < 0)){
+    message("saveMessage","Revisa los votos ingresados. Deben ser números enteros iguales o mayores que cero.");
+    return;
+  }
+
+  $("saveActBtn").disabled = true;
+  message("saveMessage","Guardando acta...");
+
+  const {data:act,error} = await db.from("zp_actas").insert({
+    eleccion_id:electionId,
+    parroquia_id:parishId,
+    codigo_interno:code,
+    foto_path:photo || null,
+    estado:"pendiente",
+    observacion:$("observation").value.trim() || null,
+    registrado_por:currentUser.id
+  }).select().single();
+
+  if(error){
+    message("saveMessage","Error al guardar acta: "+error.message);
+    $("saveActBtn").disabled = false;
+    return;
+  }
+
+  const rows = votes.map(v=>({
+    acta_id:act.id,
+    candidato_id:v.candidato_id,
+    votos:v.votos
+  }));
+
+  const {error:vError} = await db.from("zp_votos_acta").insert(rows);
+
+  $("saveActBtn").disabled = false;
+
+  if(vError){
+    message("saveMessage","El acta se guardó, pero hubo un error al guardar los votos: "+vError.message+". No vuelvas a registrar la misma acta; revisa primero el listado.");
+    await loadAdminActs();
+    return;
+  }
+
+  $("actCode").value = "";
+  $("photoPath").value = "";
+  $("observation").value = "";
+  inputs.forEach(i=>i.value = 0);
+
+  message("saveMessage","Acta y votos guardados correctamente. Estado: pendiente de verificación.");
+  await loadAdminActs();
+});
+
+/* LISTAR ACTAS */
+async function loadAdminActs(){
+  const electionId = $("adminElection").value;
+  if(!electionId)return;
+
+  const {data,error} = await db.from("zp_actas")
+    .select("*, zp_parroquias(nombre)")
+    .eq("eleccion_id",electionId)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    $("adminActs").textContent = "Error al cargar actas: "+error.message;
+    return;
+  }
+
+  $("adminActs").innerHTML = (data || []).map(a=>{
+    const verified = ["verificada","verificado","aprobada","aprobado"]
+      .includes(String(a.estado || "").toLowerCase());
+
+    return `<div class="backup-row">
+      <strong>${esc(a.codigo_interno)}</strong>
+      · ${esc(a.zp_parroquias?.nombre || "Parroquia no identificada")}
+      · <strong>${esc(a.estado)}</strong>
+      ${a.foto_path ? ` · <a href="${esc(a.foto_path)}" target="_blank" rel="noopener">Ver fotografía</a>` : ""}
+      ${a.observacion ? `<br>Observación: ${esc(a.observacion)}` : ""}
+      ${verified
+        ? '<br><span style="color:#168044;font-weight:bold">Acta verificada</span>'
+        : `<br><button type="button" class="btn" style="margin-top:8px" data-verify-id="${esc(a.id)}">Verificar acta</button>`
+      }
+    </div>`;
+  }).join("") || '<div class="empty">No hay actas registradas para esta elección.</div>';
+}
+
+/* VERIFICAR ACTAS */
+$("adminActs").addEventListener("click",async(event)=>{
+  const button = event.target.closest("[data-verify-id]");
+  if(!button)return;
+
+  if(!currentUser){
+    alert("Debes iniciar sesión nuevamente.");
+    return;
+  }
+
+  const id = button.dataset.verifyId;
+
+  if(!confirm("¿Confirmas que esta acta fue revisada y está correcta?"))return;
+
+  button.disabled = true;
+
+  const {error} = await db.from("zp_actas").update({
+    estado:"verificada",
+    verificado_por:currentUser.id,
+    updated_at:new Date().toISOString()
+  }).eq("id",id);
+
+  if(error){
+    alert("No se pudo verificar: "+error.message);
+    button.disabled = false;
+    return;
+  }
+
+  alert("Acta verificada correctamente.");
+  await loadAdminActs();
+});
+
+/* PUBLICAR O RETIRAR RESULTADOS */
+$("publishBtn").addEventListener("click",()=>setPublication(true));
+$("unpublishBtn").addEventListener("click",()=>setPublication(false));
+
+async function setPublication(value){
+  if(!currentUser){
+    message("publishMessage","Debes iniciar sesión nuevamente.");
+    return;
+  }
+
+  const id = $("publishElection").value;
+
+  if(!id){
+    message("publishMessage","Selecciona una elección.");
+    return;
+  }
+
+  const action = value ? "publicar" : "retirar la publicación de";
+
+  if(!confirm(`¿Deseas ${action} esta elección?`))return;
+
+  $("publishBtn").disabled = true;
+  $("unpublishBtn").disabled = true;
+  message("publishMessage","Actualizando publicación...");
+
+  const {error} = await db.from("zp_elecciones")
+    .update({publicada:value})
+    .eq("id",id);
+
+  $("publishBtn").disabled = false;
+  $("unpublishBtn").disabled = false;
+
+  if(error){
+    message("publishMessage","Error al actualizar publicación: "+error.message);
+  }else{
+    message("publishMessage",value
+      ? "Resultados publicados correctamente."
+      : "Publicación retirada correctamente."
+    );
+  }
+}
+
+/* INICIO */
+async function startAdmin(){
+  $("connectionStatus").textContent = "Comprobando acceso...";
+  await checkAdmin();
+}
+
+startAdmin();
+</script>
+</body>
+</html>
