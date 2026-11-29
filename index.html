@@ -53,7 +53,7 @@ h1{font-size:25px;margin:0 0 7px;color:var(--navy)}
 .status{font-size:12px;color:var(--muted);white-space:pre-wrap}
 
 /* RESUMEN GENERAL */
-.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:15px 0}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:15px 0}
 .summary-card{
 background:#fff;
 border:1px solid #dce3f1;
@@ -63,6 +63,16 @@ box-shadow:0 2px 7px #15254a08
 }
 .summary-card strong{display:block;font-size:23px;color:var(--blue)}
 .summary-card span{font-size:12px;color:var(--muted)}
+.summary-card.blank{
+background:#fff7ed;
+border-color:#ffdfbd
+}
+.summary-card.blank strong{color:#d66a12}
+.summary-card.null{
+background:#eef2ff;
+border-color:#d8e0ff
+}
+.summary-card.null strong{color:var(--purple)}
 
 /* TARJETAS DE CANDIDATOS */
 .candidate-card{
@@ -176,8 +186,7 @@ margin-bottom:12px
 background:#f0f3ff;
 border:1px solid #dce3f1;
 border-radius:8px;
-padding:10px;
-margin-bottom:10px
+padding:12px
 }
 .parish-total span{
 display:block;
@@ -190,29 +199,6 @@ font-size:22px;
 color:var(--blue);
 margin-top:4px
 }
-.parish-detail{
-display:flex;
-justify-content:space-between;
-align-items:center;
-gap:8px;
-padding:9px 10px;
-border-radius:7px;
-margin-top:6px;
-background:#f6f7fb;
-font-size:12px
-}
-.parish-detail span{color:var(--muted)}
-.parish-detail strong{white-space:nowrap;color:var(--blue)}
-.parish-detail.blank{
-background:#fff7ed;
-border:1px solid #ffdfbd
-}
-.parish-detail.blank strong{color:#d66a12}
-.parish-detail.null{
-background:#eef2ff;
-border:1px solid #d8e0ff
-}
-.parish-detail.null strong{color:var(--purple)}
 
 .backup-row{padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
 .backup-row:last-child{border:0}
@@ -276,6 +262,8 @@ Consulta ciudadana del conteo paralelo de Zona Plus. Los votos se contabilizan a
 <div class="summary-card"><strong>0</strong><span>Votos contabilizados</span></div>
 <div class="summary-card"><strong>0</strong><span>Actas verificadas</span></div>
 <div class="summary-card"><strong>0</strong><span>Candidatos</span></div>
+<div class="summary-card blank"><strong>0</strong><span>Votos en blanco</span></div>
+<div class="summary-card null"><strong>0</strong><span>Votos nulos</span></div>
 </div>
 
 <div id="candidateResults"></div>
@@ -329,7 +317,7 @@ return Number(value||0).toLocaleString("es-EC");
 }
 
 /* TARJETAS DE RESUMEN PÚBLICO */
-function renderPublicSummary(electors,votes,acts,candidateCount){
+function renderPublicSummary(electors,votes,acts,candidateCount,blanks,nulls){
 $("publicSummary").innerHTML=`
 <div class="summary-card">
 <strong>${formatNumber(electors)}</strong>
@@ -337,7 +325,7 @@ $("publicSummary").innerHTML=`
 </div>
 <div class="summary-card">
 <strong>${formatNumber(votes)}</strong>
-<span>Votos contabilizados (incluye blancos y nulos)</span>
+<span>Total de votos contabilizados</span>
 </div>
 <div class="summary-card">
 <strong>${formatNumber(acts)}</strong>
@@ -346,6 +334,14 @@ $("publicSummary").innerHTML=`
 <div class="summary-card">
 <strong>${formatNumber(candidateCount)}</strong>
 <span>Candidatos</span>
+</div>
+<div class="summary-card blank">
+<strong>${formatNumber(blanks)}</strong>
+<span>Votos en blanco</span>
+</div>
+<div class="summary-card null">
+<strong>${formatNumber(nulls)}</strong>
+<span>Votos nulos</span>
 </div>`;
 }
 
@@ -362,7 +358,7 @@ const {data:electionData,error:eError}=await db
 if(eError){
 message("electionStatus","No se pudieron cargar las elecciones: "+eError.message);
 $("updateStatus").textContent="Error de conexión";
-renderPublicSummary(electors,0,0,0);
+renderPublicSummary(electors,0,0,0,0,0);
 return;
 }
 
@@ -380,7 +376,7 @@ if(!election){
 $("candidateResults").innerHTML='<div class="empty">No se encontró la elección de este cantón.</div>';
 $("parishResults").innerHTML='<div class="empty">No hay parroquias registradas.</div>';
 $("backupResults").innerHTML='<div class="empty">No hay actas registradas.</div>';
-renderPublicSummary(electors,0,0,0);
+renderPublicSummary(electors,0,0,0,0,0);
 message("electionStatus",
 `${formatNumber(electors)} electores habilitados · 0 actas verificadas · 0 votos contabilizados`
 );
@@ -432,8 +428,6 @@ voteRows=data||[];
 const totals={};
 const parishTotals={};
 const candidateParishTotals={};
-const parishBlankTotals={};
-const parishNullTotals={};
 
 candidates.forEach(c=>{
 totals[c.id]=0;
@@ -445,8 +439,6 @@ candidateParishTotals[c.id][p.id]=0;
 
 parishes.forEach(p=>{
 parishTotals[p.id]=0;
-parishBlankTotals[p.id]=0;
-parishNullTotals[p.id]=0;
 });
 
 let blankTotal=0;
@@ -457,19 +449,8 @@ const actMap={};
 verified.forEach(a=>{
 actMap[a.id]=a;
 
-const blanks=Number(a.votos_blancos||0);
-const nulls=Number(a.votos_nulos||0);
-
-blankTotal+=blanks;
-nullTotal+=nulls;
-
-if(parishBlankTotals[a.parroquia_id]!==undefined){
-parishBlankTotals[a.parroquia_id]+=blanks;
-}
-
-if(parishNullTotals[a.parroquia_id]!==undefined){
-parishNullTotals[a.parroquia_id]+=nulls;
-}
+blankTotal+=Number(a.votos_blancos||0);
+nullTotal+=Number(a.votos_nulos||0);
 });
 
 voteRows.forEach(v=>{
@@ -495,7 +476,14 @@ candidateParishTotals[v.candidato_id][act.parroquia_id]+=voteCount;
 const candidateVotes=Object.values(totals).reduce((a,b)=>a+b,0);
 const totalVotes=candidateVotes+blankTotal+nullTotal;
 
-renderPublicSummary(electors,totalVotes,verified.length,candidates.length);
+renderPublicSummary(
+electors,
+totalVotes,
+verified.length,
+candidates.length,
+blankTotal,
+nullTotal
+);
 
 /* TARJETAS DE CANDIDATOS
    LOS PORCENTAJES NO INCLUYEN BLANCOS NI NULOS */
@@ -554,36 +542,18 @@ id="candidate-breakdown-${esc(c.id)}" hidden>
 :'<div class="empty">No hay candidatos activos registrados para esta elección.</div>';
 
 /* RESULTADOS GENERALES POR PARROQUIA:
-   VOTOS DE CANDIDATOS, BLANCOS Y NULOS */
+   SOLAMENTE TOTAL DE VOTOS */
 $("parishResults").innerHTML=parishes.length
 ?parishes.map(p=>{
 const candidateParishVotes=parishTotals[p.id]||0;
-const blanks=parishBlankTotals[p.id]||0;
-const nulls=parishNullTotals[p.id]||0;
-const total=candidateParishVotes+blanks+nulls;
 
 return `
 <div class="parish">
 <strong class="parish-title">${esc(p.nombre)}</strong>
 
 <div class="parish-total">
-<span>Total de votos contabilizados</span>
-<strong>${formatNumber(total)}</strong>
-</div>
-
-<div class="parish-detail">
-<span>Votos a candidatos</span>
+<span>Total de votos contabilizados a candidatos</span>
 <strong>${formatNumber(candidateParishVotes)}</strong>
-</div>
-
-<div class="parish-detail blank">
-<span>Votos en blanco</span>
-<strong>${formatNumber(blanks)}</strong>
-</div>
-
-<div class="parish-detail null">
-<span>Votos nulos</span>
-<strong>${formatNumber(nulls)}</strong>
 </div>
 </div>`;
 }).join("")
