@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -33,17 +33,25 @@ h1{font-size:25px;margin:0 0 7px;color:var(--navy)}
 .summary-card{background:#f3f5fc;border-radius:10px;padding:13px}
 .summary-card strong{display:block;font-size:23px;color:var(--blue)}
 .summary-card span{font-size:12px;color:var(--muted)}
-.candidate{display:flex;align-items:center;gap:13px;padding:14px 0;border-bottom:1px solid var(--border)}
-.candidate:last-child{border:0}
-.photo{width:68px;height:68px;border-radius:50%;object-fit:cover;background:#e9edf6;flex-shrink:0;border:1px solid var(--border)}
+.candidate-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:15px;margin:14px 0}
+.candidate-top{display:flex;align-items:center;gap:13px}
+.photo-wrap{width:76px;height:76px;flex:0 0 76px}
+.photo{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#e9edf6;border:1px solid var(--border);display:block}
+.photo-placeholder{width:76px;height:76px;border-radius:50%;background:#e9edf6;border:1px solid var(--border);display:none;align-items:center;justify-content:center;text-align:center;padding:6px;color:var(--muted);font-size:10px}
 .cinfo{flex:1;min-width:0}
-.cname{font-weight:bold;font-size:15px}
+.cname{font-weight:bold;font-size:16px}
 .cparty{font-size:12px;color:var(--muted);margin-top:4px}
 .bar{height:9px;background:#e9edf7;border-radius:20px;overflow:hidden;margin-top:9px}
 .fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:20px}
-.result-numbers{min-width:100px;text-align:right}
-.percent{font-size:19px;font-weight:800;color:var(--blue)}
+.result-numbers{min-width:82px;text-align:right}
+.percent{font-size:20px;font-weight:800;color:var(--blue)}
 .vote-number{font-size:12px;color:var(--muted);margin-top:4px}
+.candidate-parishes{margin-top:15px;border-top:1px solid var(--border);padding-top:12px}
+.candidate-parishes h3{font-size:13px;color:var(--navy);margin:0 0 9px}
+.candidate-parish-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.candidate-parish{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#f5f7fc;border-radius:8px;padding:9px 10px;font-size:12px}
+.candidate-parish span{color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.candidate-parish strong{color:var(--blue);white-space:nowrap}
 .parish-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .parish{background:#f5f7fc;border-radius:9px;padding:14px}
 .parish strong{display:block;color:var(--navy);font-size:13px}
@@ -73,10 +81,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 .header-label{text-align:left}
 .parish-grid{grid-template-columns:1fr 1fr}
 .form-grid{grid-template-columns:1fr}
-.candidate{gap:9px}
-.photo{width:54px;height:54px}
-.percent{font-size:16px}
-.result-numbers{min-width:78px}
+.candidate-top{gap:9px}
+.photo-wrap,.photo,.photo-placeholder{width:58px;height:58px}
+.photo-wrap{flex-basis:58px}
+.percent{font-size:17px}
+.result-numbers{min-width:72px}
+.candidate-card{padding:12px}
+.candidate-parish-list{grid-template-columns:1fr}
 .summary-grid{grid-template-columns:repeat(3,1fr)}
 .summary-card{padding:9px}
 .summary-card strong{font-size:19px}
@@ -249,7 +260,7 @@ message("recoveryMessage","Enlace reconocido. Puedes establecer tu nueva contras
 }
 
 /* RESULTADOS PÚBLICOS
-   IMPORTANTE: ahora se consultan las elecciones aunque publicada sea false.
+   Se consultan las elecciones aunque publicada sea false.
    Así se muestran candidatos y resultados en cero desde el inicio.
 */
 async function loadPublic(){
@@ -330,20 +341,30 @@ voteRows=data||[];
 
 const totals={};
 const parishTotals={};
+const candidateParishTotals={};
 
-candidates.forEach(c=>totals[c.id]=0);
+candidates.forEach(c=>{
+totals[c.id]=0;
+candidateParishTotals[c.id]={};
+parishes.forEach(p=>candidateParishTotals[c.id][p.id]=0);
+});
 parishes.forEach(p=>parishTotals[p.id]=0);
 
 const actMap={};
 verified.forEach(a=>actMap[a.id]=a);
 
 voteRows.forEach(v=>{
+const voteCount=Number(v.votos||0);
 if(totals[v.candidato_id]!==undefined){
-totals[v.candidato_id]+=Number(v.votos||0);
+totals[v.candidato_id]+=voteCount;
 }
 const act=actMap[v.acta_id];
 if(act&&parishTotals[act.parroquia_id]!==undefined){
-parishTotals[act.parroquia_id]+=Number(v.votos||0);
+parishTotals[act.parroquia_id]+=voteCount;
+if(candidateParishTotals[v.candidato_id] &&
+candidateParishTotals[v.candidato_id][act.parroquia_id]!==undefined){
+candidateParishTotals[v.candidato_id][act.parroquia_id]+=voteCount;
+}
 }
 });
 
@@ -367,12 +388,26 @@ $("candidateResults").innerHTML=candidates.length
 ?candidates.map(c=>{
 const votes=totals[c.id]||0;
 const pct=totalVotes?votes/totalVotes*100:0;
+const photoUrl=String(c.foto_url||"").trim();
 
-const photo=c.foto_url
-?`<img class="photo" src="${esc(c.foto_url)}" alt="Fotografía de ${esc(c.nombre)}" onerror="this.style.visibility='hidden'">`
-:'<div class="photo" aria-label="Fotografía pendiente"></div>';
+const photo=photoUrl
+?`<div class="photo-wrap">
+<img class="photo" src="${esc(photoUrl)}" alt="Fotografía de ${esc(c.nombre)}"
+onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+<div class="photo-placeholder">Foto no disponible</div>
+</div>`
+:`<div class="photo-wrap"><div class="photo-placeholder" style="display:flex">Sin fotografía</div></div>`;
 
-return `<div class="candidate">
+const parishBreakdown=parishes.length
+?parishes.map(p=>`
+<div class="candidate-parish">
+<span>${esc(p.nombre)}</span>
+<strong>${(candidateParishTotals[c.id]?.[p.id]||0).toLocaleString("es-EC")}</strong>
+</div>`).join("")
+:'<div class="empty">No hay parroquias registradas.</div>';
+
+return `<article class="candidate-card">
+<div class="candidate-top">
 ${photo}
 <div class="cinfo">
 <div class="cname">${esc(c.nombre)}</div>
@@ -383,7 +418,12 @@ ${photo}
 <div class="percent">${pct.toFixed(2)}%</div>
 <div class="vote-number">${votes.toLocaleString("es-EC")} votos</div>
 </div>
-</div>`;
+</div>
+<div class="candidate-parishes">
+<h3>Votos por parroquia</h3>
+<div class="candidate-parish-list">${parishBreakdown}</div>
+</div>
+</article>`;
 }).join("")
 :'<div class="empty">No hay candidatos activos registrados para esta elección.</div>';
 
