@@ -31,7 +31,6 @@ font-family:Arial,sans-serif;
 }
 body{min-height:100vh}
 
-/* ENCABEZADO ZONA PLUS */
 header{
 background:linear-gradient(110deg,#5720B5,#7026D9,#842FE0);
 color:white;
@@ -79,8 +78,6 @@ display:flex;
 align-items:stretch;
 gap:12px
 }
-
-/* FOTOGRAFÍA VERTICAL */
 .photo-wrap{
 width:88px;
 height:116px;
@@ -118,7 +115,6 @@ font-size:10px
 .bar{height:9px;background:#e9edf7;border-radius:20px;overflow:hidden;margin-top:9px}
 .fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--purple));border-radius:20px}
 
-/* PORCENTAJES EN NARANJA Y VOTOS EN AZUL */
 .result-numbers{
 min-width:82px;
 text-align:right;
@@ -131,7 +127,6 @@ padding:9px 7px
 .percent{font-size:20px;font-weight:800;color:var(--orange)}
 .vote-number{font-size:12px;color:var(--blue);font-weight:700;margin-top:5px}
 
-/* FLECHA VERTICAL DEL DESPLEGABLE */
 .candidate-expand{
 width:30px;
 min-height:116px;
@@ -162,17 +157,62 @@ transition:background .2s ease,border-color .2s ease
 .candidate-parish strong{color:var(--blue);white-space:nowrap}
 
 /* RESULTADOS GENERALES POR PARROQUIA */
-.parish-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.parish-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .parish{
 background:#fff;
 border:1px solid #dce3f1;
-border-radius:9px;
+border-radius:10px;
 padding:14px;
 box-shadow:0 2px 7px #15254a08
 }
-.parish strong{display:block;color:var(--navy);font-size:13px}
-.parish span{font-size:19px;font-weight:bold;color:var(--blue);display:block;margin-top:8px}
-.parish small{font-size:11px;color:var(--muted)}
+.parish-title{
+display:block;
+color:var(--navy);
+font-size:15px;
+font-weight:bold;
+margin-bottom:12px
+}
+.parish-total{
+background:#f0f3ff;
+border:1px solid #dce3f1;
+border-radius:8px;
+padding:10px;
+margin-bottom:10px
+}
+.parish-total span{
+display:block;
+font-size:11px;
+color:var(--muted)
+}
+.parish-total strong{
+display:block;
+font-size:22px;
+color:var(--blue);
+margin-top:4px
+}
+.parish-detail{
+display:flex;
+justify-content:space-between;
+align-items:center;
+gap:8px;
+padding:9px 10px;
+border-radius:7px;
+margin-top:6px;
+background:#f6f7fb;
+font-size:12px
+}
+.parish-detail span{color:var(--muted)}
+.parish-detail strong{white-space:nowrap;color:var(--blue)}
+.parish-detail.blank{
+background:#fff7ed;
+border:1px solid #ffdfbd
+}
+.parish-detail.blank strong{color:#d66a12}
+.parish-detail.null{
+background:#eef2ff;
+border:1px solid #d8e0ff
+}
+.parish-detail.null strong{color:var(--purple)}
 
 .backup-row{padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
 .backup-row:last-child{border:0}
@@ -183,7 +223,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 @media(max-width:650px){
 .header-inner{align-items:flex-start;flex-direction:column}
 .header-label{text-align:left}
-.parish-grid{grid-template-columns:1fr 1fr}
+.parish-grid{grid-template-columns:1fr}
 .candidate-top{gap:8px}
 .photo-wrap{width:70px;height:96px;flex-basis:70px}
 .candidate-expand{width:27px;min-height:96px;flex-basis:27px;font-size:21px}
@@ -264,7 +304,6 @@ const SUPABASE_KEY = "sb_publishable_zKQqRsuGOyUNsy7meA39rA_OtNq-qnJ";
 
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-/* ELECTORES HABILITADOS SEGÚN EL DISTRIBUTIVO DEL CNE */
 const ELECTORES_HABILITADOS = {
 Portovelo:11252,
 Zaruma:22248
@@ -285,23 +324,27 @@ function message(id,text){
 $(id).textContent=text;
 }
 
+function formatNumber(value){
+return Number(value||0).toLocaleString("es-EC");
+}
+
 /* TARJETAS DE RESUMEN PÚBLICO */
 function renderPublicSummary(electors,votes,acts,candidateCount){
 $("publicSummary").innerHTML=`
 <div class="summary-card">
-<strong>${electors.toLocaleString("es-EC")}</strong>
+<strong>${formatNumber(electors)}</strong>
 <span>Electores habilitados</span>
 </div>
 <div class="summary-card">
-<strong>${votes.toLocaleString("es-EC")}</strong>
-<span>Votos contabilizados</span>
+<strong>${formatNumber(votes)}</strong>
+<span>Votos contabilizados (incluye blancos y nulos)</span>
 </div>
 <div class="summary-card">
-<strong>${acts.toLocaleString("es-EC")}</strong>
+<strong>${formatNumber(acts)}</strong>
 <span>Actas verificadas</span>
 </div>
 <div class="summary-card">
-<strong>${candidateCount.toLocaleString("es-EC")}</strong>
+<strong>${formatNumber(candidateCount)}</strong>
 <span>Candidatos</span>
 </div>`;
 }
@@ -339,7 +382,7 @@ $("parishResults").innerHTML='<div class="empty">No hay parroquias registradas.<
 $("backupResults").innerHTML='<div class="empty">No hay actas registradas.</div>';
 renderPublicSummary(electors,0,0,0);
 message("electionStatus",
-`${electors.toLocaleString("es-EC")} electores habilitados · 0 actas verificadas · 0 votos contabilizados`
+`${formatNumber(electors)} electores habilitados · 0 actas verificadas · 0 votos contabilizados`
 );
 $("updateStatus").textContent="Información actualizada";
 return;
@@ -385,20 +428,49 @@ return;
 voteRows=data||[];
 }
 
+/* ACUMULAR VOTOS */
 const totals={};
 const parishTotals={};
 const candidateParishTotals={};
+const parishBlankTotals={};
+const parishNullTotals={};
 
 candidates.forEach(c=>{
 totals[c.id]=0;
 candidateParishTotals[c.id]={};
-parishes.forEach(p=>candidateParishTotals[c.id][p.id]=0);
+parishes.forEach(p=>{
+candidateParishTotals[c.id][p.id]=0;
+});
 });
 
-parishes.forEach(p=>parishTotals[p.id]=0);
+parishes.forEach(p=>{
+parishTotals[p.id]=0;
+parishBlankTotals[p.id]=0;
+parishNullTotals[p.id]=0;
+});
+
+let blankTotal=0;
+let nullTotal=0;
 
 const actMap={};
-verified.forEach(a=>actMap[a.id]=a);
+
+verified.forEach(a=>{
+actMap[a.id]=a;
+
+const blanks=Number(a.votos_blancos||0);
+const nulls=Number(a.votos_nulos||0);
+
+blankTotal+=blanks;
+nullTotal+=nulls;
+
+if(parishBlankTotals[a.parroquia_id]!==undefined){
+parishBlankTotals[a.parroquia_id]+=blanks;
+}
+
+if(parishNullTotals[a.parroquia_id]!==undefined){
+parishNullTotals[a.parroquia_id]+=nulls;
+}
+});
 
 voteRows.forEach(v=>{
 const voteCount=Number(v.votos||0);
@@ -419,14 +491,18 @@ candidateParishTotals[v.candidato_id][act.parroquia_id]+=voteCount;
 }
 });
 
-const totalVotes=Object.values(totals).reduce((a,b)=>a+b,0);
+/* TOTAL DE CANDIDATOS Y TOTAL GENERAL */
+const candidateVotes=Object.values(totals).reduce((a,b)=>a+b,0);
+const totalVotes=candidateVotes+blankTotal+nullTotal;
 
 renderPublicSummary(electors,totalVotes,verified.length,candidates.length);
 
+/* TARJETAS DE CANDIDATOS
+   LOS PORCENTAJES NO INCLUYEN BLANCOS NI NULOS */
 $("candidateResults").innerHTML=candidates.length
 ?candidates.map(c=>{
 const votes=totals[c.id]||0;
-const pct=totalVotes?votes/totalVotes*100:0;
+const pct=candidateVotes?votes/candidateVotes*100:0;
 const photoUrl=String(c.foto_url||"").trim();
 
 const photo=photoUrl
@@ -441,7 +517,7 @@ const parishBreakdown=parishes.length
 ?parishes.map(p=>`
 <div class="candidate-parish">
 <span>${esc(p.nombre)}</span>
-<strong>${(candidateParishTotals[c.id]?.[p.id]||0).toLocaleString("es-EC")}</strong>
+<strong>${formatNumber(candidateParishTotals[c.id]?.[p.id]||0)}</strong>
 </div>`).join("")
 :'<div class="empty">No hay parroquias registradas.</div>';
 
@@ -456,7 +532,7 @@ ${photo}
 
 <div class="result-numbers">
 <div class="percent">${pct.toFixed(2)}%</div>
-<div class="vote-number">${votes.toLocaleString("es-EC")} votos</div>
+<div class="vote-number">${formatNumber(votes)} votos</div>
 </div>
 
 <button type="button"
@@ -477,14 +553,40 @@ id="candidate-breakdown-${esc(c.id)}" hidden>
 }).join("")
 :'<div class="empty">No hay candidatos activos registrados para esta elección.</div>';
 
-/* RESULTADOS GENERALES POR PARROQUIA */
+/* RESULTADOS GENERALES POR PARROQUIA:
+   VOTOS DE CANDIDATOS, BLANCOS Y NULOS */
 $("parishResults").innerHTML=parishes.length
-?parishes.map(p=>`
+?parishes.map(p=>{
+const candidateParishVotes=parishTotals[p.id]||0;
+const blanks=parishBlankTotals[p.id]||0;
+const nulls=parishNullTotals[p.id]||0;
+const total=candidateParishVotes+blanks+nulls;
+
+return `
 <div class="parish">
-<strong>${esc(p.nombre)}</strong>
-<span>${(parishTotals[p.id]||0).toLocaleString("es-EC")}</span>
-<small>Votos verificados</small>
-</div>`).join("")
+<strong class="parish-title">${esc(p.nombre)}</strong>
+
+<div class="parish-total">
+<span>Total de votos contabilizados</span>
+<strong>${formatNumber(total)}</strong>
+</div>
+
+<div class="parish-detail">
+<span>Votos a candidatos</span>
+<strong>${formatNumber(candidateParishVotes)}</strong>
+</div>
+
+<div class="parish-detail blank">
+<span>Votos en blanco</span>
+<strong>${formatNumber(blanks)}</strong>
+</div>
+
+<div class="parish-detail null">
+<span>Votos nulos</span>
+<strong>${formatNumber(nulls)}</strong>
+</div>
+</div>`;
+}).join("")
 :'<div class="empty">No hay parroquias registradas para esta elección.</div>';
 
 /* ARCHIVO DE RESPALDO: SOLO ACTAS VERIFICADAS */
@@ -492,12 +594,14 @@ $("backupResults").innerHTML=verified.length
 ?verified.map(a=>`
 <div class="backup-row">
 <strong>${esc(a.codigo_interno)}</strong> · ${esc(a.estado)}
+<br>Votos en blanco: <strong>${formatNumber(a.votos_blancos)}</strong>
+· Votos nulos: <strong>${formatNumber(a.votos_nulos)}</strong>
 ${a.foto_path?` · <a href="${esc(a.foto_path)}" target="_blank" rel="noopener">Ver respaldo</a>`:""}
 </div>`).join("")
 :'<div class="empty">Todavía no hay actas verificadas.</div>';
 
 message("electionStatus",
-`${electors.toLocaleString("es-EC")} electores habilitados · ${verified.length.toLocaleString("es-EC")} actas verificadas · ${totalVotes.toLocaleString("es-EC")} votos contabilizados`
+`${formatNumber(electors)} electores habilitados · ${formatNumber(verified.length)} actas verificadas · ${formatNumber(totalVotes)} votos contabilizados`
 );
 
 $("updateStatus").textContent="Actualizado: "+new Date().toLocaleTimeString("es-EC");
