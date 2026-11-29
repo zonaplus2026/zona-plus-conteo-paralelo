@@ -55,6 +55,15 @@ button{cursor:pointer}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
 .admin-title{margin-top:25px!important}
 .inline-status{margin:8px 0}
+.special-votes{
+background:#f5f7ff;
+border:1px solid #dce3f5;
+border-radius:10px;
+padding:13px;
+margin-top:12px;
+}
+.special-votes h2{margin-bottom:8px}
+.special-votes .candidate-input:last-child{border-bottom:0}
 @media(max-width:650px){
 .header-inner{align-items:flex-start;flex-direction:column}
 .header-label{text-align:left}
@@ -142,7 +151,21 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:25px}
     <h2 class="admin-title">Votos por candidato</h2>
     <div id="voteInputs"></div>
 
-    <button class="btn" id="saveActBtn">Guardar acta y votos</button>
+    <div class="special-votes">
+      <h2>Otros votos del acta</h2>
+
+      <div class="candidate-input">
+        <label for="blankVotes">Votos en blanco</label>
+        <input type="number" id="blankVotes" min="0" step="1" value="0" placeholder="0">
+      </div>
+
+      <div class="candidate-input">
+        <label for="nullVotes">Votos nulos</label>
+        <input type="number" id="nullVotes" min="0" step="1" value="0" placeholder="0">
+      </div>
+    </div>
+
+    <button class="btn" id="saveActBtn" style="margin-top:15px">Guardar acta y votos</button>
     <div id="saveMessage" class="status auth-message"></div>
   </section>
 
@@ -492,8 +515,17 @@ $("saveActBtn").addEventListener("click",async()=>{
     votos:Number(i.value)
   }));
 
+  const blankVotes = Number($("blankVotes").value);
+  const nullVotes = Number($("nullVotes").value);
+
   if(votes.some(v=>!Number.isInteger(v.votos) || v.votos < 0)){
-    message("saveMessage","Revisa los votos ingresados. Deben ser números enteros iguales o mayores que cero.");
+    message("saveMessage","Revisa los votos de los candidatos. Deben ser números enteros iguales o mayores que cero.");
+    return;
+  }
+
+  if(!Number.isInteger(blankVotes) || blankVotes < 0 ||
+     !Number.isInteger(nullVotes) || nullVotes < 0){
+    message("saveMessage","Los votos en blanco y nulos deben ser números enteros iguales o mayores que cero.");
     return;
   }
 
@@ -507,7 +539,9 @@ $("saveActBtn").addEventListener("click",async()=>{
     foto_path:photo || null,
     estado:"pendiente",
     observacion:$("observation").value.trim() || null,
-    registrado_por:currentUser.id
+    registrado_por:currentUser.id,
+    votos_blancos:blankVotes,
+    votos_nulos:nullVotes
   }).select().single();
 
   if(error){
@@ -535,6 +569,8 @@ $("saveActBtn").addEventListener("click",async()=>{
   $("actCode").value = "";
   $("photoPath").value = "";
   $("observation").value = "";
+  $("blankVotes").value = 0;
+  $("nullVotes").value = 0;
   inputs.forEach(i=>i.value = 0);
 
   message("saveMessage","Acta y votos guardados correctamente. Estado: pendiente de verificación.");
@@ -564,6 +600,8 @@ async function loadAdminActs(){
       <strong>${esc(a.codigo_interno)}</strong>
       · ${esc(a.zp_parroquias?.nombre || "Parroquia no identificada")}
       · <strong>${esc(a.estado)}</strong>
+      <br>Votos en blanco: <strong>${Number(a.votos_blancos || 0)}</strong>
+      · Votos nulos: <strong>${Number(a.votos_nulos || 0)}</strong>
       ${a.foto_path ? ` · <a href="${esc(a.foto_path)}" target="_blank" rel="noopener">Ver fotografía</a>` : ""}
       ${a.observacion ? `<br>Observación: ${esc(a.observacion)}` : ""}
       ${verified
